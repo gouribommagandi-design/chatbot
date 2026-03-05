@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #11182d;
+      --panel-soft: #0f172a;
+      --line: #27324a;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --brand: #10a37f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 500px at 0% -10%, #123d3a 0%, transparent 60%),
+        radial-gradient(1200px 500px at 100% -10%, #1f2c4f 0%, transparent 60%),
+        var(--bg);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: linear-gradient(180deg, var(--panel), var(--panel-soft));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input {
+      flex: 1;
+      min-width: 240px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0b1220;
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #fff;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .muted-btn { background: #334155; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px; }
+    .stat {
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .label { color: var(--muted); font-size: 12px; }
+    .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid var(--line); padding: 10px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .status { color: #fca5a5; min-height: 16px; font-size: 12px; }
+
+    @media (max-width: 860px) {
+      .stats { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h1>Admin Dashboard</h1>
+      <p>Load app metrics using your `ADMIN_TOKEN`.</p>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <input id="adminToken" type="password" placeholder="Enter ADMIN_TOKEN" />
+        <button id="loadBtn" type="button">Load Stats</button>
+        <button id="backBtn" class="muted-btn" type="button">Back to Chat</button>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section class="card">
+      <div class="stats">
+        <div class="stat"><div class="label">Users</div><div id="users" class="value">-</div></div>
+        <div class="stat"><div class="label">Conversations</div><div id="conversations" class="value">-</div></div>
+        <div class="stat"><div class="label">Messages</div><div id="messages" class="value">-</div></div>
+        <div class="stat"><div class="label">Cached</div><div id="cached" class="value">-</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h1 style="font-size:18px">Top Users</h1>
+      <table>
+        <thead>
+          <tr><th>Username</th><th>Message Count</th></tr>
+        </thead>
+        <tbody id="topUsersBody">
+          <tr><td colspan="2" style="color:#94a3b8">No data loaded.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const tokenEl = document.getElementById('adminToken');
+    const loadBtn = document.getElementById('loadBtn');
+    const backBtn = document.getElementById('backBtn');
+    const statusEl = document.getElementById('status');
+
+    const usersEl = document.getElementById('users');
+    const convEl = document.getElementById('conversations');
+    const msgEl = document.getElementById('messages');
+    const cacheEl = document.getElementById('cached');
+    const topUsersBody = document.getElementById('topUsersBody');
+
+    function setStatus(msg = '') { statusEl.textContent = msg; }
+
+    async function loadStats() {
+      const token = tokenEl.value.trim();
+      if (!token) { setStatus('Enter admin token first.'); return; }
+
+      setStatus('Loading...');
+      const res = await fetch('/admin/stats', { headers: { 'X-Admin-Token': token } });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatus(data.detail || 'Failed to load stats.');
+        return;
+      }
+
+      usersEl.textContent = String(data.users ?? '-');
+      convEl.textContent = String(data.conversations ?? '-');
+      msgEl.textContent = String(data.messages ?? '-');
+      cacheEl.textContent = String(data.cached_responses ?? '-');
+
+      const top = data.top_users || [];
+      if (!top.length) {
+        topUsersBody.innerHTML = '<tr><td colspan="2" style="color:#94a3b8">No user data.</td></tr>';
+      } else {
+        topUsersBody.innerHTML = top
+          .map((u) => `<tr><td>${u.username}</td><td>${u.message_count}</td></tr>`)
+          .join('');
+      }
+
+      setStatus('Loaded successfully.');
+    }
+
+    loadBtn.addEventListener('click', loadStats);
+    backBtn.addEventListener('click', () => { window.location.href = '/ui'; });
+  </script>
+</body>
+</html>

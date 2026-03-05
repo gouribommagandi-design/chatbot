@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Chatbot</title>
+  <style>
+    :root {
+      --bg: #f7f7f8;
+      --sidebar: #171717;
+      --sidebar-soft: #202123;
+      --line: #2f2f2f;
+      --text: #111827;
+      --muted: #6b7280;
+      --panel: #ffffff;
+      --brand: #10a37f;
+      --brand-strong: #0d8f70;
+      --user: #dcfce7;
+      --assistant: #ffffff;
+      --shadow: 0 10px 24px rgba(0,0,0,.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; }
+
+    .auth-screen {
+      min-height: 100vh; display: grid; place-items: center; padding: 16px;
+      background:
+        radial-gradient(1200px 700px at 0% 0%, #e8fffa 0%, transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, #eaf0ff 0%, transparent 55%),
+        linear-gradient(180deg, #f9fafb 0%, #f4f6f8 100%);
+    }
+    .auth-card { width: 100%; max-width: 420px; border-radius: 18px; background: var(--panel); box-shadow: var(--shadow); border: 1px solid #e5e7eb; padding: 24px; }
+    .auth-brand { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 14px; letter-spacing: .2px; }
+    .auth-card h1 { margin: 0; font-size: 26px; }
+    .auth-card p { margin: 8px 0 14px; color: var(--muted); font-size: 14px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      border: 1px solid #e5e7eb; background: #f8fafc; color: #374151; border-radius: 10px;
+      padding: 9px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: #111827; color: #fff; border-color: #111827; }
+    .auth-card input { width: 100%; border: 1px solid #d7dce2; border-radius: 12px; padding: 12px 12px; margin-bottom: 10px; font-size: 14px; }
+    .auth-card input:focus { border-color: #111827; outline: 2px solid #e5e7eb; }
+    .hidden { display: none; }
+    .row { display: flex; gap: 8px; }
+    .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
+    .btn-brand { background: #111827; color: #fff; }
+    .btn-brand:hover { background: #030712; }
+    .btn-soft { background: #eef2f7; color: #111827; }
+    .btn-full { width: 100%; justify-content: center; }
+    .auth-switch {
+      width: 100%; margin-top: 8px; border: 0; background: transparent; color: #374151;
+      cursor: pointer; font-size: 13px; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .auth-note { margin-top: 8px; color: #6b7280; font-size: 12px; text-align: center; }
+    .auth-status { min-height: 18px; font-size: 12px; color: #b42318; margin-top: 8px; }
+
+    .app { display: none; min-height: 100vh; grid-template-columns: 280px 1fr; }
+    .sidebar {
+      background: linear-gradient(180deg, var(--sidebar), var(--sidebar-soft));
+      color: #fff; border-right: 1px solid var(--line); padding: 14px;
+      display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px;
+    }
+    .brand { font-size: 16px; font-weight: 700; }
+    .user-line { font-size: 12px; color: #9ca3af; margin-top: 4px; }
+    .side-actions { display: grid; gap: 8px; }
+    .side-btn { width: 100%; border: 1px solid #3f3f46; background: #27272a; color: #fff; border-radius: 10px; padding: 9px 10px; cursor: pointer; font-size: 13px; text-align: left; }
+    .side-btn:hover { background: #303036; }
+
+    .conv-list { overflow-y: auto; display: grid; gap: 8px; padding-right: 2px; }
+    .conv-item { border: 1px solid #3f3f46; border-radius: 10px; background: #27272a; padding: 6px; display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
+    .conv-item.active { border-color: #10a37f; }
+    .conv-title { border: 0; background: transparent; color: #fff; text-align: left; padding: 6px; cursor: pointer; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini { width: 28px; height: 28px; border: 1px solid #52525b; background: #18181b; color: #fff; border-radius: 8px; cursor: pointer; font-size: 11px; }
+    .sidebar-foot { font-size: 12px; color: #9ca3af; }
+
+    .main { display: grid; grid-template-rows: auto 1fr auto; background: #fff; }
+    .topbar { padding: 12px 16px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .topbar h2 { margin: 0; font-size: 16px; }
+    .topbar .hint { font-size: 12px; color: var(--muted); }
+    .top-actions { display: flex; gap: 8px; }
+
+    .messages { overflow-y: auto; padding: 22px 18px; background: #f9fafb; }
+    .msg { max-width: 860px; margin: 0 auto 12px; display: flex; }
+    .msg.user { justify-content: flex-end; }
+    .bubble { padding: 12px 13px; border-radius: 14px; border: 1px solid #e5e7eb; line-height: 1.45; white-space: pre-wrap; font-size: 14px; max-width: 85%; }
+    .msg.bot .bubble { background: var(--assistant); }
+    .msg.user .bubble { background: var(--user); border-color: #a7f3d0; }
+
+    .composer { border-top: 1px solid #e5e7eb; padding: 12px; background: #fff; display: grid; gap: 8px; }
+    .tool-row { max-width: 860px; margin: 0 auto; width: 100%; display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; }
+    .file-wrap { border: 1px solid #e5e7eb; border-radius: 10px; padding: 6px; display: flex; align-items: center; gap: 8px; min-width: 0; background: #fff; }
+    .file-wrap input[type=file] { display: none; }
+    .file-name { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .composer form { max-width: 860px; margin: 0 auto; width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .composer input[type=text] { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 13px; font-size: 14px; }
+    .send { border: 0; border-radius: 12px; background: var(--brand); color: #fff; padding: 0 18px; font-weight: 700; cursor: pointer; }
+    .send:disabled { opacity: .6; cursor: not-allowed; }
+    .status { max-width: 860px; margin: 0 auto; width: 100%; min-height: 16px; font-size: 12px; color: var(--muted); }
+
+    .profile-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; place-items: center; z-index: 20;
+    }
+    .profile-card {
+      width: 100%; max-width: 460px; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .profile-card h3 { margin: 0 0 8px; }
+    .profile-card p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+    .profile-card input { width: 100%; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; margin-top: 8px; }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { order: 2; }
+      .main { order: 1; min-height: 65vh; }
+      .tool-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">Study Chatbot</div>
+      <div class="auth-tabs">
+        <button id="tabLogin" class="tab-btn active" type="button">Log in</button>
+        <button id="tabRegister" class="tab-btn" type="button">Sign up</button>
+      </div>
+      <h1 id="authTitle">Welcome back</h1>
+      <p id="authSubtitle">Use your account to continue.</p>
+      <form id="authForm">
+        <div id="nameWrap" class="hidden">
+          <input id="name" autocomplete="name" placeholder="Full name (letters only)" />
+        </div>
+        <input id="email" type="email" autocomplete="email" placeholder="Email address" required />
+        <input id="password" type="password" autocomplete="current-password" placeholder="Password (min 6 chars)" required />
+        <button id="authSubmitBtn" class="btn btn-brand btn-full" type="submit">Continue</button>
+      </form>
+      <button id="switchModeBtn" class="auth-switch" type="button">Don't have an account? Sign up</button>
+      <div class="auth-note">Use a valid email and full name. Keep your password private and secure.</div>
+      <div id="authStatus" class="auth-status"></div>
+    </div>
+  </section>
+
+  <section id="app" class="app">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">Study Chatbot</div>
+        <div id="userLine" class="user-line"></div>
+      </div>
+
+      <div class="side-actions">
+        <button id="newChatBtn" class="side-btn" type="button">+ New chat</button>
+        <button id="profileBtn" class="side-btn" type="button">Profile</button>
+        <button id="logoutBtn" class="side-btn" type="button">Logout</button>
+      </div>
+
+      <div id="convList" class="conv-list"></div>
+      <div class="sidebar-foot">Chat history saved per account</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2>Chat</h2>
+          <div class="hint">Realtime answers with upload and voice</div>
+        </div>
+        <div class="top-actions">
+          <button id="micBtn" class="btn btn-soft" type="button">Start Mic</button>
+          <button id="voiceBtn" class="btn btn-soft" type="button">Voice: OFF</button>
+        </div>
+      </header>
+
+      <div id="chat" class="messages"></div>
+
+      <div class="composer">
+        <div class="tool-row">
+          <div class="file-wrap">
+            <button id="chooseFileBtn" class="btn btn-soft" type="button">Attach</button>
+            <span id="fileName" class="file-name">No file selected</span>
+            <input id="fileInput" type="file" />
+          </div>
+          <button id="uploadBtn" class="btn btn-soft" type="button">Send with File</button>
+          <div></div>
+          <div></div>
+        </div>
+        <form id="form">
+          <input id="message" type="text" placeholder="Message Study Chatbot..." required />
+          <button id="sendBtn" class="send" type="submit">Send</button>
+        </form>
+        <div id="statusBox" class="status"></div>
+      </div>
+    </main>
+  </section>
+
+  <section id="profileModal" class="profile-modal">
+    <div class="profile-card">
+      <h3>User Profile</h3>
+      <p id="profileEmail"></p>
+      <p id="profileCreated"></p>
+      <input id="profileName" placeholder="Display name" />
+      <div class="row" style="margin-top:10px;">
+        <button id="saveProfileBtn" class="btn btn-brand" type="button">Save</button>
+        <button id="closeProfileBtn" class="btn btn-soft" type="button">Close</button>
+      </div>
+      <div id="profileStatus" class="auth-status"></div>
+    </div>
+  </section>
+
+  <script>
+    const authScreen = document.getElementById('authScreen');
+    const app = document.getElementById('app');
+    const authForm = document.getElementById('authForm');
+    const nameEl = document.getElementById('name');
+    const emailEl = document.getElementById('email');
+    const passwordEl = document.getElementById('password');
+    const nameWrap = document.getElementById('nameWrap');
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const authTitle = document.getElementById('authTitle');
+    const authSubtitle = document.getElementById('authSubtitle');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const switchModeBtn = document.getElementById('switchModeBtn');
+    const authStatus = document.getElementById('authStatus');
+
+    const userLine = document.getElementById('userLine');
+    const profileBtn = document.getElementById('profileBtn');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const chat = document.getElementById('chat');
+    const convList = document.getElementById('convList');
+    const form = document.getElementById('form');
+    const input = document.getElementById('message');
+    const sendBtn = document.getElementById('sendBtn');
+    const statusBox = document.getElementById('statusBox');
+
+    const fileInput = document.getElementById('fileInput');
+    const chooseFileBtn = document.getElementById('chooseFileBtn');
+    const fileNameEl = document.getElementById('fileName');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    const micBtn = document.getElementById('micBtn');
+    const voiceBtn = document.getElementById('voiceBtn');
+
+    const profileModal = document.getElementById('profileModal');
+    const profileEmail = document.getElementById('profileEmail');
+    const profileCreated = document.getElementById('profileCreated');
+    const profileName = document.getElementById('profileName');
+    const saveProfileBtn = document.getElementById('saveProfileBtn');
+    const closeProfileBtn = document.getElementById('closeProfileBtn');
+    const profileStatus = document.getElementById('profileStatus');
+
+    let authToken = localStorage.getItem('auth_token') || null;
+    let currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
+    let currentConversationId = localStorage.getItem('conversation_id') || null;
+    let ws = null;
+    let currentBotNode = null;
+    let voiceEnabled = false;
+    let authMode = 'login';
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+    if (recognition) {
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event) => {
+        const text = event.results?.[0]?.[0]?.transcript || '';
+        input.value = text;
+        input.focus();
+        setStatus('Voice captured.');
+      };
+      recognition.onerror = () => setStatus('Voice input failed.');
+      recognition.onend = () => { micBtn.textContent = 'Start Mic'; };
+    } else {
+      micBtn.disabled = true;
+      micBtn.textContent = 'Mic Unsupported';
+    }
+
+    function setStatus(text) { statusBox.textContent = text || ''; }
+    function setAuthMode(mode) {
+      authMode = mode === 'register' ? 'register' : 'login';
+      const isRegister = authMode === 'register';
+      nameWrap.classList.toggle('hidden', !isRegister);
+      tabLogin.classList.toggle('active', !isRegister);
+      tabRegister.classList.toggle('active', isRegister);
+      authTitle.textContent = isRegister ? 'Create your account' : 'Welcome back';
+      authSubtitle.textContent = isRegister ? 'Sign up to start chatting.' : 'Use your account to continue.';
+      authSubmitBtn.textContent = isRegister ? 'Create account' : 'Continue';
+      passwordEl.autocomplete = isRegister ? 'new-password' : 'current-password';
+      switchModeBtn.textContent = isRegister ? 'Already have an account? Log in' : "Don't have an account? Sign up";
+      authStatus.textContent = '';
+    }
+
+    function showAuthView() {
+      authScreen.style.display = 'grid';
+      app.style.display = 'none';
+      setAuthMode(authMode);
+      passwordEl.value = '';
+    }
+    function showAppView() {
+      authScreen.style.display = 'none';
+      app.style.display = 'grid';
+      userLine.textContent = `${currentUser?.name || ''} (${currentUser?.email || ''})`;
+    }
+
+    function speakText(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text.slice(0, 700)));
+    }
+
+    function addMessage(role, text = '') {
+      const msg = document.createElement('div');
+      msg.className = `msg ${role}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+      msg.appendChild(bubble);
+      chat.appendChild(msg);
+      chat.scrollTop = chat.scrollHeight;
+      if (role === 'bot' && text) speakText(text);
+      return bubble;
+    }
+
+    function clearChat() { chat.innerHTML = ''; }
+
+    async function apiFetch(path, options = {}) {
+      const headers = options.headers ? { ...options.headers } : {};
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
+      if (!headers['Content-Type'] && options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+      const res = await fetch(path, { ...options, headers });
+      if (res.status === 401) {
+        await handleLogout(false);
+        throw new Error('Session expired. Login again.');
+      }
+      return res;
+    }
+
+    async function loadMe() {
+      const res = await apiFetch('/auth/me');
+      if (!res.ok) return null;
+      const me = await res.json();
+      currentUser = me;
+      localStorage.setItem('current_user', JSON.stringify(me));
+      return me;
+    }
+
+    function connectWebSocket() {
+      if (!authToken) return;
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+
+      const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${wsProtocol}//${location.host}/ws/chat?token=${encodeURIComponent(authToken)}`);
+
+      ws.onopen = async () => { await loadConversations(); await loadMessages(currentConversationId); };
+
+      ws.onmessage = async (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'session') {
+          currentConversationId = data.conversation_id;
+          localStorage.setItem('conversation_id', currentConversationId);
+          await loadConversations();
+          return;
+        }
+        if (data.type === 'start') {
+          currentBotNode = addMessage('bot', '');
+          sendBtn.disabled = true;
+          return;
+        }
+        if (data.type === 'token' && currentBotNode) {
+          currentBotNode.textContent += data.content;
+          chat.scrollTop = chat.scrollHeight;
+          return;
+        }
+        if (data.type === 'done') {
+          sendBtn.disabled = false;
+          const finalText = data.content || currentBotNode?.textContent || '';
+          if (finalText) speakText(finalText);
+          currentBotNode = null;
+          input.focus();
+          await loadConversations();
+          return;
+        }
+        if (data.type === 'error') {
+          addMessage('bot', `Error: ${data.message}`);
+          sendBtn.disabled = false;
+          currentBotNode = null;
+        }
+      };
+
+      ws.onclose = () => addMessage('bot', 'Connection closed. Please login again.');
+      ws.onerror = () => addMessage('bot', 'WebSocket error.');
+    }
+
+    async function loadConversations() {
+      if (!authToken) { convList.innerHTML = ''; return; }
+      const res = await apiFetch('/conversations');
+      const list = await res.json();
+      convList.innerHTML = '';
+
+      for (const conv of list) {
+        const item = document.createElement('div');
+        item.className = 'conv-item';
+        if (conv.id === currentConversationId) item.classList.add('active');
+
+        const titleBtn = document.createElement('button');
+        titleBtn.className = 'conv-title';
+        titleBtn.textContent = conv.title;
+        titleBtn.onclick = async () => {
+          currentConversationId = conv.id;
+          localStorage.setItem('conversation_id', currentConversationId);
+          await loadMessages(currentConversationId);
+          await loadConversations();
+        };
+
+        const renameBtn = document.createElement('button');
+        renameBtn.className = 'mini';
+        renameBtn.textContent = 'R';
+        renameBtn.onclick = async () => {
+          const next = prompt('Rename conversation:', conv.title);
+          if (!next || !next.trim()) return;
+          const resp = await apiFetch(`/conversations/${conv.id}`, {
+            method: 'PATCH', body: JSON.stringify({ title: next.trim() })
+          });
+          if (resp.ok) await loadConversations();
+        };
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'mini';
+        deleteBtn.textContent = 'D';
+        deleteBtn.onclick = async () => {
+          if (!confirm('Delete this conversation?')) return;
+          const resp = await apiFetch(`/conversations/${conv.id}`, { method: 'DELETE' });
+          if (!resp.ok) return;
+          if (currentConversationId === conv.id) {
+            currentConversationId = null;
+            localStorage.removeItem('conversation_id');
+            clearChat();
+            addMessage('bot', 'Conversation deleted. Start a new chat.');
+          }
+          await loadConversations();
+        };
+
+        item.appendChild(titleBtn);
+        item.appendChild(renameBtn);
+        item.appendChild(deleteBtn);
+        convList.appendChild(item);
+      }
+    }
+
+    async function loadMessages(conversationId) {
+      clearChat();
+      if (!conversationId) { addMessage('bot', 'Connected. Start a new message.'); return; }
+      const res = await apiFetch(`/conversations/${conversationId}/messages`);
+      if (!res.ok) {
+        currentConversationId = null;
+        localStorage.removeItem('conversation_id');
+        addMessage('bot', 'Started a new chat.');
+        return;
+      }
+      const list = await res.json();
+      if (!list.length) { addMessage('bot', 'No messages in this conversation yet.'); return; }
+      for (const msg of list) addMessage(msg.role === 'assistant' ? 'bot' : 'user', msg.content);
+    }
+
+    async function doAuth() {
+      const path = authMode === 'register' ? '/auth/register' : '/auth/login';
+      const email = emailEl.value.trim().toLowerCase();
+      const password = passwordEl.value.trim();
+      const name = nameEl.value.trim();
+      const emailPattern = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+      if (!email || !password) { authStatus.textContent = 'Enter email and password.'; return; }
+      if (!emailPattern.test(email)) {
+        authStatus.textContent = 'Enter a valid email address.';
+        return;
+      }
+      if (password.length < 6) {
+        authStatus.textContent = 'Password must be at least 6 characters. Keep it secure.';
+        return;
+      }
+      if (authMode === 'register' && name.length < 2) {
+        authStatus.textContent = 'Enter your valid full name to create account.';
+        return;
+      }
+
+      const body = path.includes('register') ? { email, name, password } : { email, password };
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = authMode === 'register' ? 'Creating account...' : 'Signing in...';
+      try {
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          authStatus.textContent = data.detail || 'Authentication failed';
+          return;
+        }
+
+        authStatus.textContent = '';
+        authToken = data.token;
+        localStorage.setItem('auth_token', authToken);
+        await loadMe();
+        showAppView();
+        clearChat();
+        addMessage('bot', `Welcome ${currentUser?.name || 'there'}. You can start chatting now.`);
+        connectWebSocket();
+      } catch {
+        authStatus.textContent = 'Unable to reach server. Please try again.';
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = authMode === 'register' ? 'Create account' : 'Continue';
+      }
+    }
+
+    async function handleLogout(callApi = true) {
+      if (callApi && authToken) {
+        try { await apiFetch('/auth/logout', { method: 'POST' }); } catch {}
+      }
+      if (ws && ws.readyState === WebSocket.OPEN) ws.close();
+      ws = null;
+      authToken = null;
+      currentUser = null;
+      currentConversationId = null;
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('current_user');
+      localStorage.removeItem('conversation_id');
+      convList.innerHTML = '';
+      clearChat();
+      showAuthView();
+      setStatus('');
+    }
+
+    async function uploadFileAndAsk() {
+      if (!authToken) { setStatus('Login first.'); return; }
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) { setStatus('Please choose a file first.'); return; }
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('message', input.value.trim() || `Please analyze file: ${file.name}`);
+      if (currentConversationId) formData.append('conversation_id', currentConversationId);
+
+      addMessage('user', `[Attached] ${file.name}\n${input.value.trim() || ''}`.trim());
+      setStatus('Uploading and processing...');
+
+      const res = await apiFetch('/chat/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) {
+        addMessage('bot', `Error: ${data.detail || 'Upload failed'}`);
+        setStatus('Upload failed.');
+        return;
+      }
+
+      currentConversationId = data.conversation_id;
+      localStorage.setItem('conversation_id', currentConversationId);
+      addMessage('bot', data.response || 'No response');
+      setStatus('Upload complete.');
+      await loadConversations();
+    }
+
+    function openProfile() {
+      if (!currentUser) return;
+      profileEmail.textContent = `Email: ${currentUser.email || '-'}`;
+      profileCreated.textContent = `Joined: ${currentUser.created_at || '-'}`;
+      profileName.value = currentUser.name || '';
+      profileStatus.textContent = '';
+      profileModal.style.display = 'grid';
+    }
+
+    async function saveProfile() {
+      const name = profileName.value.trim();
+      if (!name) { profileStatus.textContent = 'Name is required.'; return; }
+      const res = await apiFetch('/auth/profile', {
+        method: 'PATCH', body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+      if (!res.ok) { profileStatus.textContent = data.detail || 'Update failed'; return; }
+      profileStatus.textContent = 'Saved.';
+      await loadMe();
+      userLine.textContent = `${currentUser?.name || ''} (${currentUser?.email || ''})`;
+    }
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await doAuth();
+    });
+    tabLogin.addEventListener('click', () => setAuthMode('login'));
+    tabRegister.addEventListener('click', () => setAuthMode('register'));
+    switchModeBtn.addEventListener('click', () => {
+      setAuthMode(authMode === 'login' ? 'register' : 'login');
+    });
+
+    profileBtn.addEventListener('click', openProfile);
+    closeProfileBtn.addEventListener('click', () => { profileModal.style.display = 'none'; });
+    saveProfileBtn.addEventListener('click', async () => { await saveProfile(); });
+    logoutBtn.addEventListener('click', async () => { await handleLogout(true); });
+
+    newChatBtn.addEventListener('click', async () => {
+      currentConversationId = null;
+      localStorage.removeItem('conversation_id');
+      clearChat();
+      addMessage('bot', 'New chat started.');
+      await loadConversations();
+      input.focus();
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!authToken || !message || !ws || ws.readyState !== WebSocket.OPEN) return;
+      addMessage('user', message);
+      ws.send(JSON.stringify({ message, conversation_id: currentConversationId }));
+      input.value = '';
+      setStatus('');
+    });
+
+    chooseFileBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      fileNameEl.textContent = f ? f.name : 'No file selected';
+    });
+
+    uploadBtn.addEventListener('click', async () => {
+      try { await uploadFileAndAsk(); } catch (e) { addMessage('bot', `Error: ${String(e.message || e)}`); }
+    });
+
+    micBtn.addEventListener('click', () => {
+      if (!recognition) { setStatus('Mic is unavailable in this browser. Use Chrome on HTTPS/localhost.'); return; }
+      try {
+        recognition.start();
+        micBtn.textContent = 'Listening...';
+      } catch {
+        micBtn.textContent = 'Start Mic';
+      }
+    });
+
+    voiceBtn.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'}`;
+      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      setStatus(`Voice output ${voiceEnabled ? 'enabled' : 'disabled'}.`);
+    });
+
+    window.addEventListener('load', async () => {
+      if (authToken) {
+        try {
+          await loadMe();
+          if (currentUser) {
+            showAppView();
+            clearChat();
+            addMessage('bot', `Welcome back ${currentUser.name || 'there'}.`);
+            connectWebSocket();
+            return;
+          }
+        } catch {}
+      }
+      showAuthView();
+    });
+  </script>
+</body>
+</html>
